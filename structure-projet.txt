@@ -1,0 +1,2288 @@
+
+
+================================================
+FICHIER : C:\Users\cheik\Desktop\pointage-biometrique-api\database\migrations\0001_01_01_000000_create_users_table.php
+================================================
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    /**
+     * Run the migrations.
+     */
+    public function up(): void
+    {
+        Schema::create('users', function (Blueprint $table) {
+            $table->id();
+            $table->string('name');
+            $table->string('email')->unique();
+            $table->timestamp('email_verified_at')->nullable();
+            $table->string('password');
+            $table->rememberToken();
+            $table->timestamps();
+        });
+
+        Schema::create('password_reset_tokens', function (Blueprint $table) {
+            $table->string('email')->primary();
+            $table->string('token');
+            $table->timestamp('created_at')->nullable();
+        });
+
+        Schema::create('sessions', function (Blueprint $table) {
+            $table->string('id')->primary();
+            $table->foreignId('user_id')->nullable()->index();
+            $table->string('ip_address', 45)->nullable();
+            $table->text('user_agent')->nullable();
+            $table->longText('payload');
+            $table->integer('last_activity')->index();
+        });
+    }
+
+    /**
+     * Reverse the migrations.
+     */
+    public function down(): void
+    {
+        Schema::dropIfExists('users');
+        Schema::dropIfExists('password_reset_tokens');
+        Schema::dropIfExists('sessions');
+    }
+};
+
+
+================================================
+FICHIER : C:\Users\cheik\Desktop\pointage-biometrique-api\database\migrations\0001_01_01_000001_create_cache_table.php
+================================================
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    /**
+     * Run the migrations.
+     */
+    public function up(): void
+    {
+        Schema::create('cache', function (Blueprint $table) {
+            $table->string('key')->primary();
+            $table->mediumText('value');
+            $table->integer('expiration')->index();
+        });
+
+        Schema::create('cache_locks', function (Blueprint $table) {
+            $table->string('key')->primary();
+            $table->string('owner');
+            $table->integer('expiration')->index();
+        });
+    }
+
+    /**
+     * Reverse the migrations.
+     */
+    public function down(): void
+    {
+        Schema::dropIfExists('cache');
+        Schema::dropIfExists('cache_locks');
+    }
+};
+
+
+================================================
+FICHIER : C:\Users\cheik\Desktop\pointage-biometrique-api\database\migrations\0001_01_01_000002_create_jobs_table.php
+================================================
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    /**
+     * Run the migrations.
+     */
+    public function up(): void
+    {
+        Schema::create('jobs', function (Blueprint $table) {
+            $table->id();
+            $table->string('queue')->index();
+            $table->longText('payload');
+            $table->unsignedTinyInteger('attempts');
+            $table->unsignedInteger('reserved_at')->nullable();
+            $table->unsignedInteger('available_at');
+            $table->unsignedInteger('created_at');
+        });
+
+        Schema::create('job_batches', function (Blueprint $table) {
+            $table->string('id')->primary();
+            $table->string('name');
+            $table->integer('total_jobs');
+            $table->integer('pending_jobs');
+            $table->integer('failed_jobs');
+            $table->longText('failed_job_ids');
+            $table->mediumText('options')->nullable();
+            $table->integer('cancelled_at')->nullable();
+            $table->integer('created_at');
+            $table->integer('finished_at')->nullable();
+        });
+
+        Schema::create('failed_jobs', function (Blueprint $table) {
+            $table->id();
+            $table->string('uuid')->unique();
+            $table->text('connection');
+            $table->text('queue');
+            $table->longText('payload');
+            $table->longText('exception');
+            $table->timestamp('failed_at')->useCurrent();
+        });
+    }
+
+    /**
+     * Reverse the migrations.
+     */
+    public function down(): void
+    {
+        Schema::dropIfExists('jobs');
+        Schema::dropIfExists('job_batches');
+        Schema::dropIfExists('failed_jobs');
+    }
+};
+
+
+================================================
+FICHIER : C:\Users\cheik\Desktop\pointage-biometrique-api\database\migrations\2024_01_01_000001_create_utilisateurs_table.php
+================================================
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('utilisateurs', function (Blueprint $table) {
+            $table->id();
+            $table->string('nom');
+            $table->string('prenom');
+            $table->string('email')->unique();
+            $table->string('password');
+            $table->string('telephone')->nullable();
+            $table->string('empreinte')->nullable();
+            $table->enum('type', ['etudiant', 'professeur', 'administrateur']);
+            $table->timestamps();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('utilisateurs');
+    }
+};
+
+
+================================================
+FICHIER : C:\Users\cheik\Desktop\pointage-biometrique-api\database\migrations\2024_01_01_000002_create_etudiants_table.php
+================================================
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('etudiants', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('utilisateur_id')->constrained('utilisateurs')->cascadeOnDelete();
+            $table->string('matricule')->unique();
+            $table->date('date_naissance');
+            $table->timestamps();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('etudiants');
+    }
+};
+
+
+================================================
+FICHIER : C:\Users\cheik\Desktop\pointage-biometrique-api\database\migrations\2024_01_01_000003_create_professeurs_table.php
+================================================
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('professeurs', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('utilisateur_id')->constrained('utilisateurs')->cascadeOnDelete();
+            $table->string('specialite');
+            $table->timestamps();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('professeurs');
+    }
+};
+
+
+================================================
+FICHIER : C:\Users\cheik\Desktop\pointage-biometrique-api\database\migrations\2024_01_01_000004_create_administrateurs_table.php
+================================================
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('administrateurs', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('utilisateur_id')->constrained('utilisateurs')->cascadeOnDelete();
+            $table->timestamps();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('administrateurs');
+    }
+};
+
+
+================================================
+FICHIER : C:\Users\cheik\Desktop\pointage-biometrique-api\database\migrations\2024_01_01_000005_create_classes_table.php
+================================================
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('classes', function (Blueprint $table) {
+            $table->id();
+            $table->string('nom');
+            $table->string('niveau');
+            $table->string('annee_academique');
+            $table->timestamps();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('classes');
+    }
+};
+
+
+================================================
+FICHIER : C:\Users\cheik\Desktop\pointage-biometrique-api\database\migrations\2024_01_01_000006_create_cours_table.php
+================================================
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('cours', function (Blueprint $table) {
+            $table->id();
+            $table->string('intitule');
+            $table->integer('volume_horaire');
+            $table->double('coefficient');
+            $table->timestamps();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('cours');
+    }
+};
+
+
+================================================
+FICHIER : C:\Users\cheik\Desktop\pointage-biometrique-api\database\migrations\2024_01_01_000007_create_classe_cours_table.php
+================================================
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('classe_cours', function (Blueprint $table) {
+            $table->foreignId('classe_id')->constrained('classes')->cascadeOnDelete();
+            $table->foreignId('cours_id')->constrained('cours')->cascadeOnDelete();
+            $table->primary(['classe_id', 'cours_id']);
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('classe_cours');
+    }
+};
+
+
+================================================
+FICHIER : C:\Users\cheik\Desktop\pointage-biometrique-api\database\migrations\2024_01_01_000008_create_etudiant_classe_table.php
+================================================
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('etudiant_classe', function (Blueprint $table) {
+            $table->foreignId('etudiant_id')->constrained('etudiants')->cascadeOnDelete();
+            $table->foreignId('classe_id')->constrained('classes')->cascadeOnDelete();
+            $table->primary(['etudiant_id', 'classe_id']);
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('etudiant_classe');
+    }
+};
+
+
+================================================
+FICHIER : C:\Users\cheik\Desktop\pointage-biometrique-api\database\migrations\2024_01_01_000009_create_emplois_du_temps_table.php
+================================================
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('emplois_du_temps', function (Blueprint $table) {
+            $table->id();
+            $table->integer('semaine');
+            $table->string('annee_academique');
+            $table->foreignId('classe_id')->constrained('classes')->cascadeOnDelete();
+            $table->timestamps();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('emplois_du_temps');
+    }
+};
+
+
+================================================
+FICHIER : C:\Users\cheik\Desktop\pointage-biometrique-api\database\migrations\2024_01_01_000010_create_seances_table.php
+================================================
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('seances', function (Blueprint $table) {
+            $table->id();
+            $table->date('date');
+            $table->time('heure_debut');
+            $table->time('heure_fin');
+            $table->string('salle');
+            $table->string('statut');
+            $table->foreignId('emploi_du_temps_id')->constrained('emplois_du_temps')->cascadeOnDelete();
+            $table->foreignId('cours_id')->constrained('cours')->cascadeOnDelete();
+            $table->foreignId('professeur_id')->constrained('professeurs')->cascadeOnDelete();
+            $table->timestamps();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('seances');
+    }
+};
+
+
+================================================
+FICHIER : C:\Users\cheik\Desktop\pointage-biometrique-api\database\migrations\2024_01_01_000011_create_pointages_table.php
+================================================
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('pointages', function (Blueprint $table) {
+            $table->id();
+            $table->dateTime('date_heure');
+            $table->enum('type', ['DEBUT_COURS', 'FIN_COURS']);
+            $table->string('statut');
+            $table->foreignId('etudiant_id')->constrained('etudiants')->cascadeOnDelete();
+            $table->foreignId('seance_id')->constrained('seances')->cascadeOnDelete();
+            $table->timestamps();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('pointages');
+    }
+};
+
+
+================================================
+FICHIER : C:\Users\cheik\Desktop\pointage-biometrique-api\database\migrations\2024_01_01_000012_create_lecteurs_biometriques_table.php
+================================================
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('lecteurs_biometriques', function (Blueprint $table) {
+            $table->id();
+            $table->string('emplacement');
+            $table->string('etat');
+            $table->string('modele');
+            $table->timestamps();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('lecteurs_biometriques');
+    }
+};
+
+
+================================================
+FICHIER : C:\Users\cheik\Desktop\pointage-biometrique-api\database\migrations\2024_01_01_000013_create_absences_table.php
+================================================
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('absences', function (Blueprint $table) {
+            $table->id();
+            $table->string('motif')->nullable();
+            $table->date('date');
+            $table->string('insult')->nullable();
+            $table->boolean('is_justifiee')->default(false);
+            $table->foreignId('etudiant_id')->constrained('etudiants')->cascadeOnDelete();
+            $table->foreignId('seance_id')->constrained('seances')->cascadeOnDelete();
+            $table->timestamps();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('absences');
+    }
+};
+
+
+================================================
+FICHIER : C:\Users\cheik\Desktop\pointage-biometrique-api\database\migrations\2024_01_01_000014_create_justifications_table.php
+================================================
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('justifications', function (Blueprint $table) {
+            $table->id();
+            $table->string('motif');
+            $table->string('piece_jointe')->nullable();
+            $table->date('date_depot');
+            $table->string('statut')->default('en_attente');
+            $table->foreignId('absence_id')->unique()->constrained('absences')->cascadeOnDelete();
+            $table->timestamps();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('justifications');
+    }
+};
+
+
+================================================
+FICHIER : C:\Users\cheik\Desktop\pointage-biometrique-api\database\migrations\2024_01_01_000015_create_paiements_table.php
+================================================
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('paiements', function (Blueprint $table) {
+            $table->id();
+            $table->decimal('montant', 10, 2);
+            $table->date('date_paiement');
+            $table->string('recu')->nullable();
+            $table->string('statut');
+            $table->foreignId('etudiant_id')->constrained('etudiants')->cascadeOnDelete();
+            $table->timestamps();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('paiements');
+    }
+};
+
+
+================================================
+FICHIER : C:\Users\cheik\Desktop\pointage-biometrique-api\database\migrations\2024_01_01_000016_create_cahiers_de_texte_table.php
+================================================
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('cahiers_de_texte', function (Blueprint $table) {
+            $table->id();
+            $table->string('annee_academique');
+            $table->foreignId('cours_id')->constrained('cours')->cascadeOnDelete();
+            $table->foreignId('professeur_id')->constrained('professeurs')->cascadeOnDelete();
+            $table->timestamps();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('cahiers_de_texte');
+    }
+};
+
+
+================================================
+FICHIER : C:\Users\cheik\Desktop\pointage-biometrique-api\database\migrations\2024_01_01_000017_create_entrees_cahier_table.php
+================================================
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('entrees_cahier', function (Blueprint $table) {
+            $table->id();
+            $table->date('date');
+            $table->text('contenu');
+            $table->time('heure_debut');
+            $table->time('heure_fin');
+            $table->foreignId('cahier_de_texte_id')->constrained('cahiers_de_texte')->cascadeOnDelete();
+            $table->timestamps();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('entrees_cahier');
+    }
+};
+
+
+================================================
+FICHIER : C:\Users\cheik\Desktop\pointage-biometrique-api\database\migrations\2024_01_01_000018_create_notifications_table.php
+================================================
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('notifications', function (Blueprint $table) {
+            $table->id();
+            $table->text('message');
+            $table->timestamp('date_envoi');
+            $table->string('canal');
+            $table->boolean('lu')->default(false);
+            $table->foreignId('utilisateur_id')->constrained('utilisateurs')->cascadeOnDelete();
+            $table->timestamps();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('notifications');
+    }
+};
+
+
+================================================
+FICHIER : C:\Users\cheik\Desktop\pointage-biometrique-api\database\migrations\2024_01_01_000020_create_annees_academiques_table.php
+================================================
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('annees_academiques', function (Blueprint $table) {
+            $table->id();
+            $table->string('libelle');                          // ex: "2026-2027"
+            $table->date('date_debut');
+            $table->date('date_fin');
+            $table->enum('statut', ['EN_COURS', 'TERMINEE'])->default('EN_COURS');
+            $table->timestamps();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('annees_academiques');
+    }
+};
+
+
+================================================
+FICHIER : C:\Users\cheik\Desktop\pointage-biometrique-api\database\migrations\2024_01_01_000021_update_classes_add_annee_academique_id.php
+================================================
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    /**
+     * Remplace la colonne 'annee_academique' (string) dans 'classes'
+     * par une clé étrangère vers 'annees_academiques'.
+     */
+    public function up(): void
+    {
+        Schema::table('classes', function (Blueprint $table) {
+            // Supprimer l'ancienne colonne string
+            $table->dropColumn('annee_academique');
+            // Ajouter la FK vers annees_academiques
+            $table->foreignId('annee_academique_id')
+                  ->nullable()
+                  ->constrained('annees_academiques')
+                  ->nullOnDelete();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::table('classes', function (Blueprint $table) {
+            $table->dropForeign(['annee_academique_id']);
+            $table->dropColumn('annee_academique_id');
+            $table->string('annee_academique')->nullable();
+        });
+    }
+};
+
+
+================================================
+FICHIER : C:\Users\cheik\Desktop\pointage-biometrique-api\database\migrations\2024_01_01_000022_update_emplois_du_temps_add_annee_academique_id.php
+================================================
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    /**
+     * Remplace la colonne 'annee_academique' (string) dans 'emplois_du_temps'
+     * par une clé étrangère vers 'annees_academiques'.
+     */
+    public function up(): void
+    {
+        Schema::table('emplois_du_temps', function (Blueprint $table) {
+            $table->dropColumn('annee_academique');
+            $table->foreignId('annee_academique_id')
+                  ->nullable()
+                  ->constrained('annees_academiques')
+                  ->nullOnDelete();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::table('emplois_du_temps', function (Blueprint $table) {
+            $table->dropForeign(['annee_academique_id']);
+            $table->dropColumn('annee_academique_id');
+            $table->string('annee_academique')->nullable();
+        });
+    }
+};
+
+
+================================================
+FICHIER : C:\Users\cheik\Desktop\pointage-biometrique-api\database\migrations\2024_01_01_000023_add_mois_to_paiements_table.php
+================================================
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    /**
+     * Ajoute la colonne 'mois' dans 'paiements' (nouveau champ du diagramme).
+     */
+    public function up(): void
+    {
+        Schema::table('paiements', function (Blueprint $table) {
+            $table->string('mois')->nullable()->after('date_paiement'); // ex: "Octobre 2026"
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::table('paiements', function (Blueprint $table) {
+            $table->dropColumn('mois');
+        });
+    }
+};
+
+
+================================================
+FICHIER : C:\Users\cheik\Desktop\pointage-biometrique-api\database\migrations\2024_01_01_000024_drop_annee_academique_from_cahiers_de_texte.php
+================================================
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    /**
+     * Supprime la colonne 'annee_academique' (string) de 'cahiers_de_texte'
+     * — elle n'apparaît plus dans le diagramme mis à jour.
+     */
+    public function up(): void
+    {
+        Schema::table('cahiers_de_texte', function (Blueprint $table) {
+            $table->dropColumn('annee_academique');
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::table('cahiers_de_texte', function (Blueprint $table) {
+            $table->string('annee_academique')->nullable();
+        });
+    }
+};
+
+
+================================================
+FICHIER : C:\Users\cheik\Desktop\pointage-biometrique-api\database\migrations\2026_11_19_161022_create_personal_access_tokens_table.php
+================================================
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    /**
+     * Run the migrations.
+     */
+    public function up(): void
+    {
+        Schema::create('personal_access_tokens', function (Blueprint $table) {
+            $table->id();
+            $table->morphs('tokenable');
+            $table->text('name');
+            $table->string('token', 64)->unique();
+            $table->text('abilities')->nullable();
+            $table->timestamp('last_used_at')->nullable();
+            $table->timestamp('expires_at')->nullable()->index();
+            $table->timestamps();
+        });
+    }
+
+    /**
+     * Reverse the migrations.
+     */
+    public function down(): void
+    {
+        Schema::dropIfExists('personal_access_tokens');
+    }
+};
+
+
+================================================
+FICHIER : C:\Users\cheik\Desktop\pointage-biometrique-api\app\Models\Absence.php
+================================================
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+
+class Absence extends Model
+{
+    use HasFactory;
+
+    /**
+     * The attributes that are mass assignable.
+     *
+     * @var array<int, string>
+     */
+    protected $fillable = [
+        'motif',
+        'date',
+        'insult',
+        'is_justifiee',
+        'etudiant_id',
+        'seance_id',
+    ];
+
+    /**
+     * The attributes that should be cast.
+     *
+     * @var array<string, string>
+     */
+    protected $casts = [
+        'date'         => 'date',
+        'is_justifiee' => 'boolean',
+    ];
+
+    // -------------------------------------------------------------------------
+    // Relations
+    // -------------------------------------------------------------------------
+
+    public function etudiant(): BelongsTo
+    {
+        return $this->belongsTo(Etudiant::class);
+    }
+
+    public function seance(): BelongsTo
+    {
+        return $this->belongsTo(Seance::class);
+    }
+
+    public function justification(): HasOne
+    {
+        return $this->hasOne(Justification::class);
+    }
+
+    // -------------------------------------------------------------------------
+    // Méthodes métier
+    // -------------------------------------------------------------------------
+
+    public function marquerJustifiee(): static
+    {
+        $this->update(['is_justifiee' => true]);
+        return $this;
+    }
+}
+
+
+================================================
+FICHIER : C:\Users\cheik\Desktop\pointage-biometrique-api\app\Models\Administrateur.php
+================================================
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class Administrateur extends Model
+{
+    use HasFactory;
+
+    /**
+     * The table associated with the model.
+     *
+     * @var string
+     */
+    protected $table = 'administrateurs';
+
+    /**
+     * The attributes that are mass assignable.
+     *
+     * @var array<int, string>
+     */
+    protected $fillable = [
+        'utilisateur_id',
+    ];
+
+    // -------------------------------------------------------------------------
+    // Relations
+    // -------------------------------------------------------------------------
+
+    public function utilisateur(): BelongsTo
+    {
+        return $this->belongsTo(Utilisateur::class);
+    }
+
+    // -------------------------------------------------------------------------
+    // Méthodes métier
+    // -------------------------------------------------------------------------
+
+    public function gereProfesseurs(): \Illuminate\Support\Collection
+    {
+        return Professeur::with('utilisateur')->get();
+    }
+
+    public function affecterProfesseurs(int $professeurId, int $coursId): void
+    {
+        // Logique d'affectation d'un professeur à un cours (via une séance)
+        // Implémentation concrète dans le service dédié
+    }
+
+    public function consulterAbsences(): \Illuminate\Support\Collection
+    {
+        return Absence::with(['etudiant.utilisateur', 'seance'])->get();
+    }
+
+    public function consulterJustifications(): \Illuminate\Support\Collection
+    {
+        return Justification::with('absence.etudiant.utilisateur')->get();
+    }
+
+    public function consulterCahierDeTexte(): \Illuminate\Support\Collection
+    {
+        return CahierDeTexte::with(['professeur.utilisateur', 'cours', 'entreesCahier'])->get();
+    }
+
+    public function envoyerNotifications(array $data): Notification
+    {
+        return Notification::create($data);
+    }
+
+    public function consulterStatutFinancier(): \Illuminate\Support\Collection
+    {
+        return Paiement::with('etudiant.utilisateur')->get();
+    }
+
+    public function gererClasses(): \Illuminate\Support\Collection
+    {
+        return Classe::with(['etudiants', 'cours'])->get();
+    }
+
+    public function gererCourseEmplois(): \Illuminate\Support\Collection
+    {
+        return EmploiDuTemps::with(['classe', 'seances'])->get();
+    }
+
+    public function gereLecteurs(): \Illuminate\Support\Collection
+    {
+        return LecteurBiometrique::all();
+    }
+
+    public function enregistrerEmpreintes(int $utilisateurId, string $empreinte): bool
+    {
+        return (bool) Utilisateur::where('id', $utilisateurId)
+            ->update(['empreinte' => $empreinte]);
+    }
+
+    /**
+     * Gérer les années académiques — nouvelle méthode du diagramme mis à jour.
+     */
+    public function gererAnneeAcademiques(): \Illuminate\Support\Collection
+    {
+        return AnneeAcademique::withCount(['classes', 'emploisDuTemps'])
+                              ->orderByDesc('date_debut')
+                              ->get();
+    }
+}
+
+
+================================================
+FICHIER : C:\Users\cheik\Desktop\pointage-biometrique-api\app\Models\AnneeAcademique.php
+================================================
+<?php
+
+namespace App\Models;
+
+use App\Enums\StatutAnnee;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class AnneeAcademique extends Model
+{
+    use HasFactory;
+
+    protected $table = 'annees_academiques';
+
+    protected $fillable = [
+        'libelle',
+        'date_debut',
+        'date_fin',
+        'statut',
+    ];
+
+    protected $casts = [
+        'date_debut' => 'date',
+        'date_fin'   => 'date',
+        'statut'     => StatutAnnee::class,
+    ];
+
+    // -------------------------------------------------------------------------
+    // Relations
+    // -------------------------------------------------------------------------
+
+    public function classes(): HasMany
+    {
+        return $this->hasMany(Classe::class, 'annee_academique_id');
+    }
+
+    public function emploisDuTemps(): HasMany
+    {
+        return $this->hasMany(EmploiDuTemps::class, 'annee_academique_id');
+    }
+
+    // -------------------------------------------------------------------------
+    // Méthodes métier (du diagramme)
+    // -------------------------------------------------------------------------
+
+    /**
+     * Vérifie si cette année académique est en cours.
+     */
+    public function estEnCours(): bool
+    {
+        return $this->statut === StatutAnnee::EN_COURS;
+    }
+
+    /**
+     * Active cette année académique (passe toutes les autres en TERMINEE).
+     */
+    public function activer(): static
+    {
+        // Désactiver toutes les autres années en cours
+        static::where('statut', StatutAnnee::EN_COURS)
+              ->where('id', '!=', $this->id)
+              ->update(['statut' => StatutAnnee::TERMINEE]);
+
+        $this->update(['statut' => StatutAnnee::EN_COURS]);
+        return $this;
+    }
+
+    /**
+     * Clôture cette année académique.
+     */
+    public function cloturer(): static
+    {
+        $this->update(['statut' => StatutAnnee::TERMINEE]);
+        return $this;
+    }
+
+    /**
+     * Retourne l'année académique en cours (ou null).
+     */
+    public static function enCours(): ?static
+    {
+        return static::where('statut', StatutAnnee::EN_COURS)->first();
+    }
+}
+
+
+================================================
+FICHIER : C:\Users\cheik\Desktop\pointage-biometrique-api\app\Models\CahierDeTexte.php
+================================================
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class CahierDeTexte extends Model
+{
+    use HasFactory;
+
+    protected $table = 'cahiers_de_texte';
+
+    protected $fillable = [
+        // 'annee_academique' supprimé — plus présent dans le diagramme
+        'cours_id',
+        'professeur_id',
+    ];
+
+    // -------------------------------------------------------------------------
+    // Relations
+    // -------------------------------------------------------------------------
+
+    public function cours(): BelongsTo
+    {
+        return $this->belongsTo(Cours::class);
+    }
+
+    public function professeur(): BelongsTo
+    {
+        return $this->belongsTo(Professeur::class);
+    }
+
+    public function entreesCahier(): HasMany
+    {
+        return $this->hasMany(EntreeCahier::class);
+    }
+
+    // -------------------------------------------------------------------------
+    // Méthodes métier
+    // -------------------------------------------------------------------------
+
+    public function ajouterEntree(array $data): EntreeCahier
+    {
+        return $this->entreesCahier()->create($data);
+    }
+}
+
+
+================================================
+FICHIER : C:\Users\cheik\Desktop\pointage-biometrique-api\app\Models\Classe.php
+================================================
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Classe extends Model
+{
+    use HasFactory;
+
+    protected $fillable = [
+        'nom',
+        'niveau',
+        'annee_academique_id',   // ← FK remplace l'ancien string
+    ];
+
+    // -------------------------------------------------------------------------
+    // Relations
+    // -------------------------------------------------------------------------
+
+    public function anneeAcademique(): BelongsTo
+    {
+        return $this->belongsTo(AnneeAcademique::class, 'annee_academique_id');
+    }
+
+    public function cours(): BelongsToMany
+    {
+        return $this->belongsToMany(Cours::class, 'classe_cours');
+    }
+
+    public function etudiants(): BelongsToMany
+    {
+        return $this->belongsToMany(Etudiant::class, 'etudiant_classe');
+    }
+
+    public function emploisDuTemps(): HasMany
+    {
+        return $this->hasMany(EmploiDuTemps::class);
+    }
+
+    // -------------------------------------------------------------------------
+    // Méthodes métier (du diagramme)
+    // -------------------------------------------------------------------------
+
+    public function ajouterEtudiant(int $etudiantId): void
+    {
+        $this->etudiants()->syncWithoutDetaching([$etudiantId]);
+    }
+
+    public function retirerEtudiant(int $etudiantId): void
+    {
+        $this->etudiants()->detach($etudiantId);
+    }
+}
+
+
+================================================
+FICHIER : C:\Users\cheik\Desktop\pointage-biometrique-api\app\Models\Cours.php
+================================================
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Cours extends Model
+{
+    use HasFactory;
+
+    /**
+     * The attributes that are mass assignable.
+     *
+     * @var array<int, string>
+     */
+    protected $fillable = [
+        'intitule',
+        'volume_horaire',
+        'coefficient',
+    ];
+
+    /**
+     * The attributes that should be cast.
+     *
+     * @var array<string, string>
+     */
+    protected $casts = [
+        'coefficient' => 'double',
+    ];
+
+    // -------------------------------------------------------------------------
+    // Relations
+    // -------------------------------------------------------------------------
+
+    public function classes(): BelongsToMany
+    {
+        return $this->belongsToMany(Classe::class, 'classe_cours');
+    }
+
+    public function seances(): HasMany
+    {
+        return $this->hasMany(Seance::class);
+    }
+
+    public function cahiersDeTexte(): HasMany
+    {
+        return $this->hasMany(CahierDeTexte::class);
+    }
+}
+
+
+================================================
+FICHIER : C:\Users\cheik\Desktop\pointage-biometrique-api\app\Models\EmploiDuTemps.php
+================================================
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class EmploiDuTemps extends Model
+{
+    use HasFactory;
+
+    protected $table = 'emplois_du_temps';
+
+    protected $fillable = [
+        'semaine',
+        'annee_academique_id',   // ← FK remplace l'ancien string
+        'classe_id',
+    ];
+
+    // -------------------------------------------------------------------------
+    // Relations
+    // -------------------------------------------------------------------------
+
+    public function anneeAcademique(): BelongsTo
+    {
+        return $this->belongsTo(AnneeAcademique::class, 'annee_academique_id');
+    }
+
+    public function classe(): BelongsTo
+    {
+        return $this->belongsTo(Classe::class);
+    }
+
+    public function seances(): HasMany
+    {
+        return $this->hasMany(Seance::class);
+    }
+
+    // -------------------------------------------------------------------------
+    // Méthodes métier
+    // -------------------------------------------------------------------------
+
+    public function ajouterSeance(array $data): Seance
+    {
+        return $this->seances()->create($data);
+    }
+
+    public function modifierSeance(int $seanceId, array $data): Seance
+    {
+        $seance = $this->seances()->findOrFail($seanceId);
+        $seance->update($data);
+        return $seance->fresh();
+    }
+}
+
+
+================================================
+FICHIER : C:\Users\cheik\Desktop\pointage-biometrique-api\app\Models\EntreeCahier.php
+================================================
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class EntreeCahier extends Model
+{
+    use HasFactory;
+
+    /**
+     * The table associated with the model.
+     *
+     * @var string
+     */
+    protected $table = 'entrees_cahier';
+
+    /**
+     * The attributes that are mass assignable.
+     *
+     * @var array<int, string>
+     */
+    protected $fillable = [
+        'date',
+        'contenu',
+        'heure_debut',
+        'heure_fin',
+        'cahier_de_texte_id',
+    ];
+
+    /**
+     * The attributes that should be cast.
+     *
+     * @var array<string, string>
+     */
+    protected $casts = [
+        'date' => 'date',
+    ];
+
+    // -------------------------------------------------------------------------
+    // Relations
+    // -------------------------------------------------------------------------
+
+    public function cahierDeTexte(): BelongsTo
+    {
+        return $this->belongsTo(CahierDeTexte::class);
+    }
+
+    // -------------------------------------------------------------------------
+    // Méthodes métier
+    // -------------------------------------------------------------------------
+
+    public function modifier(array $data): static
+    {
+        $this->update($data);
+        return $this->fresh();
+    }
+}
+
+
+================================================
+FICHIER : C:\Users\cheik\Desktop\pointage-biometrique-api\app\Models\Etudiant.php
+================================================
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Etudiant extends Model
+{
+    use HasFactory;
+
+    /**
+     * The table associated with the model.
+     *
+     * @var string
+     */
+    protected $table = 'etudiants';
+
+    /**
+     * The attributes that are mass assignable.
+     *
+     * @var array<int, string>
+     */
+    protected $fillable = [
+        'utilisateur_id',
+        'matricule',
+        'date_naissance',
+    ];
+
+    /**
+     * The attributes that should be cast.
+     *
+     * @var array<string, string>
+     */
+    protected $casts = [
+        'date_naissance' => 'date',
+    ];
+
+    // -------------------------------------------------------------------------
+    // Relations
+    // -------------------------------------------------------------------------
+
+    public function utilisateur(): BelongsTo
+    {
+        return $this->belongsTo(Utilisateur::class);
+    }
+
+    public function classes(): BelongsToMany
+    {
+        return $this->belongsToMany(Classe::class, 'etudiant_classe');
+    }
+
+    public function pointages(): HasMany
+    {
+        return $this->hasMany(Pointage::class);
+    }
+
+    public function absences(): HasMany
+    {
+        return $this->hasMany(Absence::class);
+    }
+
+    public function paiements(): HasMany
+    {
+        return $this->hasMany(Paiement::class);
+    }
+
+    // -------------------------------------------------------------------------
+    // Méthodes métier
+    // -------------------------------------------------------------------------
+
+    public function consulterEmploiDuTemps(): \Illuminate\Support\Collection
+    {
+        return $this->classes()
+            ->with('emploisDuTemps.seances')
+            ->get()
+            ->pluck('emploisDuTemps')
+            ->flatten();
+    }
+
+    public function consulterNotifications(): \Illuminate\Support\Collection
+    {
+        return $this->utilisateur->notifications()->latest()->get();
+    }
+
+    public function effectuerPointage(array $data): Pointage
+    {
+        return $this->pointages()->create($data);
+    }
+
+    public function verifierPaiement(): bool
+    {
+        return $this->paiements()->where('statut', 'valide')->exists();
+    }
+
+    public function consulterPresences(): \Illuminate\Support\Collection
+    {
+        return $this->pointages()->with('seance')->latest()->get();
+    }
+
+    public function justifierAbsence(int $absenceId, array $data): Justification
+    {
+        $absence = $this->absences()->findOrFail($absenceId);
+        return $absence->justification()->create($data);
+    }
+}
+
+
+================================================
+FICHIER : C:\Users\cheik\Desktop\pointage-biometrique-api\app\Models\Justification.php
+================================================
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class Justification extends Model
+{
+    use HasFactory;
+
+    /**
+     * The attributes that are mass assignable.
+     *
+     * @var array<int, string>
+     */
+    protected $fillable = [
+        'motif',
+        'piece_jointe',
+        'date_depot',
+        'statut',
+        'absence_id',
+    ];
+
+    /**
+     * The attributes that should be cast.
+     *
+     * @var array<string, string>
+     */
+    protected $casts = [
+        'date_depot' => 'date',
+    ];
+
+    // -------------------------------------------------------------------------
+    // Relations
+    // -------------------------------------------------------------------------
+
+    public function absence(): BelongsTo
+    {
+        return $this->belongsTo(Absence::class);
+    }
+
+    // -------------------------------------------------------------------------
+    // Méthodes métier
+    // -------------------------------------------------------------------------
+
+    public function valider(): static
+    {
+        $this->update(['statut' => 'validee']);
+        $this->absence->marquerJustifiee();
+        return $this;
+    }
+
+    public function refuser(): static
+    {
+        $this->update(['statut' => 'refusee']);
+        return $this;
+    }
+}
+
+
+================================================
+FICHIER : C:\Users\cheik\Desktop\pointage-biometrique-api\app\Models\LecteurBiometrique.php
+================================================
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class LecteurBiometrique extends Model
+{
+    use HasFactory;
+
+    /**
+     * The table associated with the model.
+     *
+     * @var string
+     */
+    protected $table = 'lecteurs_biometriques';
+
+    /**
+     * The attributes that are mass assignable.
+     *
+     * @var array<int, string>
+     */
+    protected $fillable = [
+        'emplacement',
+        'etat',
+        'modele',
+    ];
+
+    // -------------------------------------------------------------------------
+    // Méthodes métier
+    // -------------------------------------------------------------------------
+
+    /**
+     * Capturer l'empreinte digitale via le lecteur biométrique.
+     * L'intégration matérielle réelle est assurée par un service dédié.
+     *
+     * @return string|null Données brutes de l'empreinte ou null en cas d'échec
+     */
+    public function capturerEmpreinte(): ?string
+    {
+        // Délégation au service biométrique hardware
+        return null;
+    }
+
+    /**
+     * Vérifier une empreinte capturée par rapport aux données stockées.
+     */
+    public function verifierEmpreinte(string $empreinteCapturee, string $empreinteReference): bool
+    {
+        // Comparaison via le moteur biométrique (implémentation dans BiometricService)
+        return hash_equals($empreinteReference, $empreinteCapturee);
+    }
+
+    /**
+     * Enregistrer l'empreinte d'un utilisateur dans le système.
+     */
+    public function enregistrerEmpreinte(int $utilisateurId, string $empreinte): bool
+    {
+        return (bool) Utilisateur::where('id', $utilisateurId)
+            ->update(['empreinte' => $empreinte]);
+    }
+}
+
+
+================================================
+FICHIER : C:\Users\cheik\Desktop\pointage-biometrique-api\app\Models\Notification.php
+================================================
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class Notification extends Model
+{
+    use HasFactory;
+
+    /**
+     * The table associated with the model.
+     *
+     * @var string
+     */
+    protected $table = 'notifications';
+
+    /**
+     * The attributes that are mass assignable.
+     *
+     * @var array<int, string>
+     */
+    protected $fillable = [
+        'message',
+        'date_envoi',
+        'canal',
+        'lu',
+        'utilisateur_id',
+    ];
+
+    /**
+     * The attributes that should be cast.
+     *
+     * @var array<string, string>
+     */
+    protected $casts = [
+        'date_envoi' => 'datetime',
+        'lu'         => 'boolean',
+    ];
+
+    // -------------------------------------------------------------------------
+    // Relations
+    // -------------------------------------------------------------------------
+
+    public function utilisateur(): BelongsTo
+    {
+        return $this->belongsTo(Utilisateur::class);
+    }
+
+    // -------------------------------------------------------------------------
+    // Méthodes métier
+    // -------------------------------------------------------------------------
+
+    public function envoyer(): static
+    {
+        $this->update(['date_envoi' => now(), 'lu' => false]);
+        // Dispatch vers le canal approprié (mail, SMS, push…)
+        // event(new NotificationEnvoyee($this));
+        return $this;
+    }
+}
+
+
+================================================
+FICHIER : C:\Users\cheik\Desktop\pointage-biometrique-api\app\Models\Paiement.php
+================================================
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class Paiement extends Model
+{
+    use HasFactory;
+
+    protected $fillable = [
+        'montant',
+        'date_paiement',
+        'mois',          // ← nouveau champ du diagramme mis à jour
+        'recu',
+        'statut',
+        'etudiant_id',
+    ];
+
+    protected $casts = [
+        'montant'       => 'decimal:2',
+        'date_paiement' => 'date',
+    ];
+
+    // -------------------------------------------------------------------------
+    // Relations
+    // -------------------------------------------------------------------------
+
+    public function etudiant(): BelongsTo
+    {
+        return $this->belongsTo(Etudiant::class);
+    }
+
+    // -------------------------------------------------------------------------
+    // Méthodes métier
+    // -------------------------------------------------------------------------
+
+    public function enregistrer(): static
+    {
+        $this->save();
+        return $this;
+    }
+
+    public function verifierStatut(): string
+    {
+        return $this->statut;
+    }
+}
+
+
+================================================
+FICHIER : C:\Users\cheik\Desktop\pointage-biometrique-api\app\Models\Pointage.php
+================================================
+<?php
+
+namespace App\Models;
+
+use App\Enums\TypePointage;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class Pointage extends Model
+{
+    use HasFactory;
+
+    /**
+     * The attributes that are mass assignable.
+     *
+     * @var array<int, string>
+     */
+    protected $fillable = [
+        'date_heure',
+        'type',
+        'statut',
+        'etudiant_id',
+        'seance_id',
+    ];
+
+    /**
+     * The attributes that should be cast.
+     *
+     * @var array<string, mixed>
+     */
+    protected $casts = [
+        'date_heure' => 'datetime',
+        'type'       => TypePointage::class,
+    ];
+
+    // -------------------------------------------------------------------------
+    // Relations
+    // -------------------------------------------------------------------------
+
+    public function etudiant(): BelongsTo
+    {
+        return $this->belongsTo(Etudiant::class);
+    }
+
+    public function seance(): BelongsTo
+    {
+        return $this->belongsTo(Seance::class);
+    }
+
+    // -------------------------------------------------------------------------
+    // Méthodes métier
+    // -------------------------------------------------------------------------
+
+    public function enregistrer(): static
+    {
+        $this->save();
+        return $this;
+    }
+
+    public function verifier(): bool
+    {
+        return $this->statut === 'valide';
+    }
+}
+
+
+================================================
+FICHIER : C:\Users\cheik\Desktop\pointage-biometrique-api\app\Models\Professeur.php
+================================================
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Professeur extends Model
+{
+    use HasFactory;
+
+    /**
+     * The table associated with the model.
+     *
+     * @var string
+     */
+    protected $table = 'professeurs';
+
+    /**
+     * The attributes that are mass assignable.
+     *
+     * @var array<int, string>
+     */
+    protected $fillable = [
+        'utilisateur_id',
+        'specialite',
+    ];
+
+    // -------------------------------------------------------------------------
+    // Relations
+    // -------------------------------------------------------------------------
+
+    public function utilisateur(): BelongsTo
+    {
+        return $this->belongsTo(Utilisateur::class);
+    }
+
+    public function seances(): HasMany
+    {
+        return $this->hasMany(Seance::class);
+    }
+
+    public function cahiersDeTexte(): HasMany
+    {
+        return $this->hasMany(CahierDeTexte::class);
+    }
+
+    // -------------------------------------------------------------------------
+    // Méthodes métier
+    // -------------------------------------------------------------------------
+
+    public function remplirCahierTexte(int $cahierId, array $data): EntreeCahier
+    {
+        $cahier = $this->cahiersDeTexte()->findOrFail($cahierId);
+        return $cahier->ajouterEntree($data);
+    }
+
+    public function consulterHistoriqueCahier(): \Illuminate\Support\Collection
+    {
+        return $this->cahiersDeTexte()->with('entreesCahier')->get();
+    }
+
+    public function consulterEmploiDuTemps(): \Illuminate\Support\Collection
+    {
+        return $this->seances()->with('emploiDuTemps')->get();
+    }
+
+    public function effectuerPointage(array $data): Pointage
+    {
+        // Le professeur valide la fin de cours via un pointage de type FIN_COURS
+        return Pointage::create($data);
+    }
+
+    public function verifierPresences(int $seanceId): \Illuminate\Support\Collection
+    {
+        return Pointage::where('seance_id', $seanceId)->with('etudiant')->get();
+    }
+
+    public function justifierAbsence(int $absenceId, array $data): Justification
+    {
+        $absence = Absence::findOrFail($absenceId);
+        return $absence->justification()->create($data);
+    }
+
+    public function consulterNotifications(): \Illuminate\Support\Collection
+    {
+        return $this->utilisateur->notifications()->latest()->get();
+    }
+
+    public function validerFinCours(int $seanceId): Seance
+    {
+        $seance = $this->seances()->findOrFail($seanceId);
+        $seance->terminer();
+        return $seance;
+    }
+}
+
+
+================================================
+FICHIER : C:\Users\cheik\Desktop\pointage-biometrique-api\app\Models\Seance.php
+================================================
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+
+class Seance extends Model
+{
+    use HasFactory;
+
+    /**
+     * The attributes that are mass assignable.
+     *
+     * @var array<int, string>
+     */
+    protected $fillable = [
+        'date',
+        'heure_debut',
+        'heure_fin',
+        'salle',
+        'statut',
+        'emploi_du_temps_id',
+        'cours_id',
+        'professeur_id',
+    ];
+
+    /**
+     * The attributes that should be cast.
+     *
+     * @var array<string, string>
+     */
+    protected $casts = [
+        'date' => 'date',
+    ];
+
+    // -------------------------------------------------------------------------
+    // Relations
+    // -------------------------------------------------------------------------
+
+    public function emploiDuTemps(): BelongsTo
+    {
+        return $this->belongsTo(EmploiDuTemps::class);
+    }
+
+    public function cours(): BelongsTo
+    {
+        return $this->belongsTo(Cours::class);
+    }
+
+    public function professeur(): BelongsTo
+    {
+        return $this->belongsTo(Professeur::class);
+    }
+
+    public function pointages(): HasMany
+    {
+        return $this->hasMany(Pointage::class);
+    }
+
+    public function absences(): HasMany
+    {
+        return $this->hasMany(Absence::class);
+    }
+
+    public function entreeCahier(): HasOne
+    {
+        return $this->hasOne(EntreeCahier::class);
+    }
+
+    // -------------------------------------------------------------------------
+    // Méthodes métier
+    // -------------------------------------------------------------------------
+
+    public function demarrer(): static
+    {
+        $this->update(['statut' => 'en_cours']);
+        return $this;
+    }
+
+    public function terminer(): static
+    {
+        $this->update(['statut' => 'terminee']);
+        return $this;
+    }
+}
+
+
+================================================
+FICHIER : C:\Users\cheik\Desktop\pointage-biometrique-api\app\Models\User.php
+================================================
+<?php
+
+namespace App\Models;
+
+// use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+
+class User extends Authenticatable
+{
+    /** @use HasFactory<UserFactory> */
+    use HasFactory, Notifiable;
+
+    /**
+     * The attributes that are mass assignable.
+     *
+     * @var list<string>
+     */
+    protected $fillable = [
+        'name',
+        'email',
+        'password',
+    ];
+
+    /**
+     * The attributes that should be hidden for serialization.
+     *
+     * @var list<string>
+     */
+    protected $hidden = [
+        'password',
+        'remember_token',
+    ];
+
+    /**
+     * Get the attributes that should be cast.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'email_verified_at' => 'datetime',
+            'password' => 'hashed',
+        ];
+    }
+}
+
+
+================================================
+FICHIER : C:\Users\cheik\Desktop\pointage-biometrique-api\app\Models\Utilisateur.php
+================================================
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+use Laravel\Sanctum\HasApiTokens;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+
+class Utilisateur extends Authenticatable
+{
+    use HasApiTokens, HasFactory, Notifiable;
+
+    /**
+     * The guard that this model uses.
+     *
+     * @var string
+     */
+    protected string $guard = 'api';
+
+    /**
+     * The table associated with the model.
+     *
+     * @var string
+     */
+    protected $table = 'utilisateurs';
+
+    /**
+     * The attributes that are mass assignable.
+     *
+     * @var array<int, string>
+     */
+    protected $fillable = [
+        'nom',
+        'prenom',
+        'email',
+        'password',
+        'telephone',
+        'empreinte',
+        'type',
+    ];
+
+    /**
+     * The attributes that should be hidden for serialization.
+     *
+     * @var array<int, string>
+     */
+    protected $hidden = [
+        'password',
+        'remember_token',
+    ];
+
+    /**
+     * The attributes that should be cast.
+     *
+     * @var array<string, string>
+     */
+    protected $casts = [
+        'email_verified_at' => 'datetime',
+        'password' => 'hashed',
+    ];
+
+    /**
+     * Map 'mot_de_passe' attribute to the underlying 'password' column.
+     */
+    public function setMotDePasseAttribute(string $value): void
+    {
+        $this->attributes['password'] = bcrypt($value);
+    }
+
+    // -------------------------------------------------------------------------
+    // Relations
+    // -------------------------------------------------------------------------
+
+    public function etudiant(): HasOne
+    {
+        return $this->hasOne(Etudiant::class);
+    }
+
+    public function professeur(): HasOne
+    {
+        return $this->hasOne(Professeur::class);
+    }
+
+    public function administrateur(): HasOne
+    {
+        return $this->hasOne(Administrateur::class);
+    }
+
+    public function notifications(): HasMany
+    {
+        return $this->hasMany(Notification::class);
+    }
+
+    // -------------------------------------------------------------------------
+    // Méthodes métier
+    // -------------------------------------------------------------------------
+
+    /**
+     * Authentifier l'utilisateur avec ses identifiants.
+     */
+    public function sAuthentifier(array $credentials): bool|string
+    {
+        if (!$token = auth('api')->attempt($credentials)) {
+            return false;
+        }
+
+        return $token;
+    }
+
+    /**
+     * Déconnecter l'utilisateur (invalide tous les tokens Sanctum).
+     */
+    public function seDeconnecter(): void
+    {
+        $this->tokens()->delete();
+    }
+}
