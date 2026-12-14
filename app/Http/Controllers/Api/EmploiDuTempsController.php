@@ -14,7 +14,7 @@ class EmploiDuTempsController extends Controller
     public function index(): JsonResponse
     {
         try {
-            $emplois = EmploiDuTemps::with(['classe', 'seances'])->get();
+            $emplois = EmploiDuTemps::with(['classe', 'anneeAcademique'])->withCount('seances')->get();
             return response()->json($emplois, 200);
         } catch (\Throwable $e) {
             return response()->json(['message' => 'Erreur serveur.', 'error' => $e->getMessage()], 500);
@@ -26,7 +26,7 @@ class EmploiDuTempsController extends Controller
         try {
             $validated = $request->validate([
                 'semaine'          => 'required|integer|min:1|max:53',
-                'annee_academique' => 'required|string|max:20',
+                'annee_academique_id' => 'nullable|integer|exists:annees_academiques,id',
                 'classe_id'        => 'required|integer|exists:classes,id',
             ]);
 
@@ -40,7 +40,7 @@ class EmploiDuTempsController extends Controller
     public function show(int $id): JsonResponse
     {
         try {
-            $emploi = EmploiDuTemps::with(['classe', 'seances.cours', 'seances.professeur'])->findOrFail($id);
+            $emploi = EmploiDuTemps::with(['classe', 'seances.cours', 'seances.professeur.utilisateur', 'anneeAcademique'])->findOrFail($id);
             return response()->json($emploi, 200);
         } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
             return response()->json(['message' => 'Emploi du temps introuvable.'], 404);
@@ -55,7 +55,7 @@ class EmploiDuTempsController extends Controller
             $emploi    = EmploiDuTemps::findOrFail($id);
             $validated = $request->validate([
                 'semaine'          => 'sometimes|integer|min:1|max:53',
-                'annee_academique' => 'sometimes|string|max:20',
+                'annee_academique_id' => 'sometimes|nullable|integer|exists:annees_academiques,id',
                 'classe_id'        => 'sometimes|integer|exists:classes,id',
             ]);
             $emploi->update($validated);

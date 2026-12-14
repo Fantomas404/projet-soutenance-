@@ -29,7 +29,7 @@ import { EmptyComponent, SkeletonComponent } from '../../shared/ui';
             <tbody>
               @for (a of absences(); track a.id) {
                 <tr>
-                  <td class="strong">{{ a.seance?.cours?.libelle ?? a.cours?.libelle ?? 'Séance' }}</td>
+                  <td class="strong">{{ a.seance?.cours?.intitule ?? a.cours?.intitule ?? 'Séance' }}</td>
                   <td>{{ fmtD(dt(a)) }}</td>
                   <td><span class="badge" [class]="'badge ' + tone(st(a))">{{ label(st(a)) }}</span></td>
                   <td class="right">
@@ -50,7 +50,7 @@ import { EmptyComponent, SkeletonComponent } from '../../shared/ui';
             <thead><tr><th>Cours</th><th>Date et heure</th><th>Mode</th><th>Statut</th></tr></thead>
             <tbody>
               @for (p of pointages(); track p.id) {
-                <tr><td class="strong">{{ p.seance?.cours?.libelle ?? 'Entrée établissement' }}</td><td>{{ fmtDT(dt(p)) }}</td><td>{{ p.mode ?? p.type ?? '-' }}</td><td><span class="badge" [class]="'badge ' + tone(p.statut ?? 'présent')">{{ label(p.statut ?? 'présent') }}</span></td></tr>
+                <tr><td class="strong">{{ p.seance?.cours?.intitule ?? 'Entrée établissement' }}</td><td>{{ fmtDT(dt(p)) }}</td><td>{{ p.mode ?? p.type ?? '-' }}</td><td><span class="badge" [class]="'badge ' + tone(p.statut ?? 'présent')">{{ label(p.statut ?? 'présent') }}</span></td></tr>
               }
             </tbody>
           </table></div>
@@ -61,7 +61,7 @@ import { EmptyComponent, SkeletonComponent } from '../../shared/ui';
     @if (target(); as a) {
       <app-modal title="Justifier une absence" (closed)="target.set(null)">
         <div class="stack">
-          <p class="muted">{{ a.seance?.cours?.libelle ?? 'Séance' }} - {{ fmtD(dt(a)) }}</p>
+          <p class="muted">{{ a.seance?.cours?.intitule ?? 'Séance' }} - {{ fmtD(dt(a)) }}</p>
           <div class="field"><label for="mo">Motif</label><textarea id="mo" class="input" [value]="motif()" (input)="motif.set($any($event.target).value)" placeholder="Expliquez la raison de votre absence"></textarea></div>
           <div class="field"><label for="fi">Justificatif (facultatif)</label><input id="fi" class="input" type="file" accept=".pdf,.jpg,.jpeg,.png" (change)="file.set($any($event.target).files?.[0] ?? null)" style="padding-top:8px" /></div>
           @if (formError()) { <p class="err" role="alert">{{ formError() }}</p> }
@@ -92,7 +92,7 @@ export class EtudiantPresencesComponent implements OnInit {
   busy = signal(false);
   formError = signal('');
 
-  st = (a: any) => (a.est_justifiee || a.justifiee ? 'justifiée' : a.justification?.statut ?? a.statut ?? 'non justifiée');
+  st = (a: any) => (a.is_justifiee ? 'justifiée' : a.justification?.statut ?? a.statut ?? 'non justifiée');
 
   ngOnInit() { this.load(); }
   load() {

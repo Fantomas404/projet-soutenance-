@@ -14,7 +14,7 @@ class ClasseController extends Controller
     public function index(): JsonResponse
     {
         try {
-            $classes = Classe::with(['etudiants', 'cours'])->get();
+            $classes = Classe::with(['etudiants.utilisateur', 'cours', 'anneeAcademique'])->get();
             return response()->json($classes, 200);
         } catch (\Throwable $e) {
             return response()->json(['message' => 'Erreur serveur.', 'error' => $e->getMessage()], 500);
@@ -34,7 +34,7 @@ class ClasseController extends Controller
     public function show(int $id): JsonResponse
     {
         try {
-            $classe = Classe::with(['etudiants', 'cours', 'emploisDuTemps'])->findOrFail($id);
+            $classe = Classe::with(['etudiants.utilisateur', 'cours', 'emploisDuTemps', 'anneeAcademique'])->findOrFail($id);
             return response()->json($classe, 200);
         } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
             return response()->json(['message' => 'Classe introuvable.'], 404);

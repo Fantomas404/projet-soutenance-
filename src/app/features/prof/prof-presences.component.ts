@@ -3,7 +3,7 @@ import { forkJoin } from 'rxjs';
 import { ApiService, errorMessage } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 import { ToastService } from '../../core/toast.service';
-import { fmtDate, fullName, hhmm, initials, todayISO } from '../../core/utils';
+import { fmtDate, fullName, hhmm, initials, todayISO, seanceClasseId } from '../../core/utils';
 import { IconComponent } from '../../shared/icon.component';
 import { EmptyComponent, SkeletonComponent } from '../../shared/ui';
 
@@ -17,7 +17,7 @@ import { EmptyComponent, SkeletonComponent } from '../../shared/ui';
       <div class="field" style="min-width:280px">
         <select class="input" aria-label="Séance" (change)="select($any($event.target).value)">
           <option value="">Choisir une séance...</option>
-          @for (s of seances(); track s.id) { <option [value]="s.id" [selected]="'' + selected() === '' + s.id">{{ s.cours?.libelle ?? 'Séance #' + s.id }} - {{ fmtD(s.date) }} {{ hhmm(s.heure_debut) }}</option> }
+          @for (s of seances(); track s.id) { <option [value]="s.id" [selected]="'' + selected() === '' + s.id">{{ s.cours?.intitule ?? 'Séance #' + s.id }} - {{ fmtD(s.date) }} {{ hhmm(s.heure_debut) }}</option> }
         </select>
       </div>
     </div>
@@ -80,7 +80,7 @@ export class ProfPresencesComponent implements OnInit {
   select(v: string) {
     if (!v) { this.selected.set(null); return; }
     const id = Number(v), s = this.seances().find((x) => x.id === id);
-    const classeId = s?.classe_id ?? s?.cours?.classe_id;
+    const classeId = seanceClasseId(s);
     this.selected.set(id); this.loading.set(true);
     forkJoin({
       classe: classeId ? this.api.get(`/classes/${classeId}`) : this.api.listSafe('/etudiants'),
@@ -100,7 +100,7 @@ export class ProfPresencesComponent implements OnInit {
   mark(e: any, statut: 'present' | 'absent') {
     const prev = this.marks()[e.id];
     this.marks.update((m) => ({ ...m, [e.id]: statut }));
-    this.api.post('/pointages', { etudiant_id: e.id, seance_id: this.selected(), statut, mode: 'manuel' }).subscribe({
+    this.api.post('/pointages', { etudiant_id: e.id, seance_id: this.selected(), type: 'DEBUT_COURS', statut }).subscribe({
       error: (err) => { this.marks.update((m) => ({ ...m, [e.id]: prev ?? 'absent' })); this.toast.error(errorMessage(err)); },
     });
   }

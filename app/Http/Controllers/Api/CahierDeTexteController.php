@@ -14,7 +14,7 @@ class CahierDeTexteController extends Controller
     public function index(): JsonResponse
     {
         try {
-            $cahiers = CahierDeTexte::with(['cours', 'professeur.utilisateur'])->get();
+            $cahiers = CahierDeTexte::with(['cours', 'professeur.utilisateur'])->withCount('entrees')->get();
             return response()->json($cahiers, 200);
         } catch (\Throwable $e) {
             return response()->json(['message' => 'Erreur serveur.', 'error' => $e->getMessage()], 500);
@@ -25,7 +25,6 @@ class CahierDeTexteController extends Controller
     {
         try {
             $validated = $request->validate([
-                'annee_academique' => 'required|string|max:20',
                 'cours_id'         => 'required|integer|exists:cours,id',
                 'professeur_id'    => 'required|integer|exists:professeurs,id',
             ]);
@@ -54,7 +53,6 @@ class CahierDeTexteController extends Controller
         try {
             $cahier    = CahierDeTexte::findOrFail($id);
             $validated = $request->validate([
-                'annee_academique' => 'sometimes|string|max:20',
                 'cours_id'         => 'sometimes|integer|exists:cours,id',
                 'professeur_id'    => 'sometimes|integer|exists:professeurs,id',
             ]);

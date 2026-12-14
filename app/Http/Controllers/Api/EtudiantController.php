@@ -22,24 +22,32 @@ class EtudiantController extends Controller
     public function store(StoreEtudiantRequest $request): JsonResponse
     {
         try {
-            // 1. Créer l'utilisateur parent
-            $utilisateur = \App\Models\Utilisateur::create([
-                'nom'       => $request->nom,
-                'prenom'    => $request->prenom,
-                'email'     => $request->email,
-                'password'  => \Illuminate\Support\Facades\Hash::make($request->mot_de_passe),
-                'telephone' => $request->telephone,
-                'type'      => 'etudiant',
-            ]);
+            $etudiant = \Illuminate\Support\Facades\DB::transaction(function () use ($request) {
+                // 1. Créer l'utilisateur parent
+                $utilisateur = \App\Models\Utilisateur::create([
+                    'nom'       => $request->nom,
+                    'prenom'    => $request->prenom,
+                    'email'     => $request->email,
+                    'password'  => \Illuminate\Support\Facades\Hash::make($request->mot_de_passe ?? $request->password),
+                    'telephone' => $request->telephone,
+                    'type'      => 'etudiant',
+                ]);
 
-            // 2. Créer l'étudiant lié
-            $etudiant = Etudiant::create([
-                'utilisateur_id' => $utilisateur->id,
-                'matricule'      => $request->matricule,
-                'date_naissance' => $request->date_naissance,
-            ]);
+                // 2. Créer l'étudiant lié (matricule généré automatiquement par le modèle)
+                $etudiant = Etudiant::create([
+                    'utilisateur_id' => $utilisateur->id,
+                    'date_naissance' => $request->date_naissance,
+                ]);
 
-            return response()->json($etudiant->load('utilisateur'), 201);
+                // 3. Inscrire l'étudiant dans sa classe si elle est fournie
+                if ($request->filled('classe_id')) {
+                    $etudiant->classes()->attach($request->classe_id);
+                }
+
+                return $etudiant;
+            });
+
+            return response()->json($etudiant->load(['utilisateur', 'classes']), 201);
         } catch (\Throwable $e) {
             return response()->json(['message' => 'Erreur serveur.', 'error' => $e->getMessage()], 500);
         }
@@ -60,9 +68,29 @@ class EtudiantController extends Controller
     public function update(StoreEtudiantRequest $request, int $id): JsonResponse
     {
         try {
-            $etudiant = Etudiant::findOrFail($id);
-            $etudiant->update($request->validated());
-            return response()->json($etudiant, 200);
+            $etudiant = Etudiant::with('utilisateur')->findOrFail($id);
+
+            \Illuminate\Support\Facades\DB::transaction(function () use ($request, $etudiant) {
+                // Champs portés par l'utilisateur
+                $infos = $request->only(['nom', 'prenom', 'email', 'telephone']);
+                $mdp   = $request->mot_de_passe ?? $request->password;
+                if ($mdp) {
+                    $infos['password'] = \Illuminate\Support\Facades\Hash::make($mdp);
+                }
+                $etudiant->utilisateur->update($infos);
+
+                // Champs propres à l'étudiant (le matricule ne se modifie pas)
+                if ($request->has('date_naissance')) {
+                    $etudiant->update(['date_naissance' => $request->date_naissance]);
+                }
+
+                // Classe : l'étudiant appartient à une seule classe à la fois
+                if ($request->has('classe_id')) {
+                    $etudiant->classes()->sync($request->filled('classe_id') ? [$request->classe_id] : []);
+                }
+            });
+
+            return response()->json($etudiant->fresh(['utilisateur', 'classes']), 200);
         } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
             return response()->json(['message' => 'Étudiant introuvable.'], 404);
         } catch (\Throwable $e) {
@@ -74,7 +102,8 @@ class EtudiantController extends Controller
     {
         try {
             $etudiant = Etudiant::findOrFail($id);
-            $etudiant->delete();
+            // Supprimer l'utilisateur supprime aussi l'étudiant (cascade) : pas de compte orphelin
+            $etudiant->utilisateur ? $etudiant->utilisateur->delete() : $etudiant->delete();
             return response()->json(['message' => 'Étudiant supprimé.'], 200);
         } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
             return response()->json(['message' => 'Étudiant introuvable.'], 404);

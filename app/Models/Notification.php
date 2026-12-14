@@ -23,6 +23,7 @@ class Notification extends Model
      * @var array<int, string>
      */
     protected $fillable = [
+        'titre',
         'message',
         'date_envoi',
         'canal',

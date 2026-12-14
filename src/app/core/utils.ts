@@ -2,10 +2,20 @@
 
 export function fullName(r: any): string {
   if (!r) return '';
-  const u = r.user ?? r;
+  const u = r.utilisateur ?? r.user ?? r;
   const parts = [u.prenom ?? r.prenom, u.nom ?? r.nom].filter(Boolean);
   if (parts.length) return parts.join(' ');
   return u.name ?? r.name ?? u.email ?? r.email ?? `#${r.id ?? ''}`;
+}
+
+/** Nom d'un cours (colonne `intitule` de la table cours). */
+export function coursName(c: any, fallback = '-'): string {
+  return c?.intitule ?? c?.libelle ?? c?.nom ?? fallback;
+}
+
+/** Classe d'une séance : seance -> emploi_du_temps -> classe_id. */
+export function seanceClasseId(s: any): number | null {
+  return s?.emploi_du_temps?.classe_id ?? s?.emploi_du_temps?.classe?.id ?? s?.classe_id ?? null;
 }
 
 export function initials(name: string): string {

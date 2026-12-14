@@ -14,8 +14,9 @@ class StoreNotificationRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'titre'         => 'nullable|string|max:150',
             'message'       => 'required|string',
-            'canal'         => 'required|in:email,sms,push,interne',
+            'canal'         => 'required|in:interne,email',
             'utilisateur_id'=> 'required|exists:utilisateurs,id',
         ];
     }

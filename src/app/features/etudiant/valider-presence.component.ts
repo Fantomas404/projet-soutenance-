@@ -2,7 +2,7 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ApiService, errorMessage } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 import { ToastService } from '../../core/toast.service';
-import { hhmm, label, todayISO, tone } from '../../core/utils';
+import { hhmm, label, todayISO, tone, seanceClasseId } from '../../core/utils';
 import { IconComponent } from '../../shared/icon.component';
 import { EmptyComponent, SkeletonComponent } from '../../shared/ui';
 
@@ -24,7 +24,7 @@ import { EmptyComponent, SkeletonComponent } from '../../shared/ui';
           <div class="list-item">
             <span class="stat-ico" [class.ok]="done().has(s.id)" style="width:46px;height:46px"><app-icon [name]="done().has(s.id) ? 'check' : 'fingerprint'" /></span>
             <div style="flex:1;min-width:0">
-              <div class="strong">{{ s.cours?.libelle ?? 'Séance #' + s.id }}</div>
+              <div class="strong">{{ s.cours?.intitule ?? 'Séance #' + s.id }}</div>
               <div class="muted small">{{ hhmm(s.heure_debut) }} à {{ hhmm(s.heure_fin) || '...' }}{{ s.salle ? ' - ' + s.salle : '' }}</div>
             </div>
             <span class="badge" [class]="'badge ' + tone(s.statut)">{{ label(s.statut ?? 'planifiée') }}</span>
@@ -55,7 +55,7 @@ export class ValiderPresenceComponent implements OnInit {
   ngOnInit() {
     const u = this.auth.user();
     this.api.listSafe('/seances').subscribe((l) => {
-      this.seances.set(u?.classeId ? l.filter((x) => (x.classe_id ?? x.cours?.classe_id) === u.classeId) : l);
+      this.seances.set(u?.classeId ? l.filter((x) => seanceClasseId(x) === u.classeId) : l);
       this.loading.set(false);
     });
     if (u?.profileId) this.api.listSafe(`/etudiants/${u.profileId}/pointages`).subscribe((p) => this.done.set(new Set(p.map((x) => x.seance_id).filter(Boolean))));
@@ -63,7 +63,7 @@ export class ValiderPresenceComponent implements OnInit {
 
   validate(s: any) {
     this.busy.set(s.id);
-    this.api.post('/pointages', { etudiant_id: this.auth.user()?.profileId, seance_id: s.id, statut: 'present', mode: 'application' }).subscribe({
+    this.api.post('/pointages', { etudiant_id: this.auth.user()?.profileId, seance_id: s.id, type: 'DEBUT_COURS', statut: 'present' }).subscribe({
       next: () => { this.busy.set(null); this.done.update((d) => new Set([...d, s.id])); this.toast.success('Présence validée'); },
       error: (e) => { this.busy.set(null); this.toast.error(errorMessage(e)); },
     });

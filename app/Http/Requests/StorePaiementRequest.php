@@ -13,12 +13,15 @@ class StorePaiementRequest extends FormRequest
 
     public function rules(): array
     {
+        $requis = ($this->isMethod('put') || $this->isMethod('patch')) ? 'sometimes' : 'required';
+
         return [
-            'montant'       => 'required|numeric|min:0',
-            'date_paiement' => 'required|date',
+            'montant'       => "$requis|numeric|min:0",
+            'date_paiement' => "$requis|date",
+            'mois'          => 'nullable|string|max:30',
             'recu'          => 'nullable|string|max:100',
-            'statut'        => 'required|in:en_attente,valide,rejete',
-            'etudiant_id'   => 'required|exists:etudiants,id',
+            'statut'        => "$requis|in:en_attente,valide,rejete",
+            'etudiant_id'   => "$requis|exists:etudiants,id",
         ];
     }
 }

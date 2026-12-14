@@ -64,7 +64,7 @@ import { EmptyComponent, StatComponent } from '../../shared/ui';
                 @for (a of recentAbsences(); track a.id) {
                   <tr>
                     <td class="strong">{{ name(a.etudiant) }}</td>
-                    <td>{{ a.seance?.cours?.libelle ?? a.cours?.libelle ?? '-' }}</td>
+                    <td>{{ a.seance?.cours?.intitule ?? a.cours?.intitule ?? '-' }}</td>
                     <td>{{ fmt(a) }}</td>
                     <td><span class="badge" [class]="'badge ' + tone(status(a))">{{ label(status(a)) }}</span></td>
                   </tr>
@@ -84,7 +84,7 @@ import { EmptyComponent, StatComponent } from '../../shared/ui';
               <div class="list-item">
                 <span class="stat-ico" style="width:40px;height:40px"><app-icon name="clock" [size]="18" /></span>
                 <div style="min-width:0;flex:1">
-                  <div class="strong">{{ s.cours?.libelle ?? 'Séance #' + s.id }}</div>
+                  <div class="strong">{{ s.cours?.intitule ?? 'Séance #' + s.id }}</div>
                   <div class="muted small">{{ hhmm(s.heure_debut) }} - {{ hhmm(s.heure_fin) || '...' }} - {{ name(s.professeur) }}</div>
                 </div>
                 <span class="badge" [class]="'badge ' + tone(s.statut)">{{ label(s.statut ?? 'planifiée') }}</span>
@@ -129,7 +129,7 @@ export class AdminDashboardComponent implements OnInit {
     }).subscribe((r) => this.d.set(r));
   }
 
-  status = (a: any) => (a.est_justifiee || a.justifiee ? 'justifiée' : a.statut ?? 'non justifiée');
+  status = (a: any) => (a.is_justifiee ? 'justifiée' : a.statut ?? 'non justifiée');
 
   pointagesToday = computed(() => this.d().pointages.filter((p) => { const x = dateOf(p); return x && isoDay(x) === isoDay(new Date()); }).length);
   absencesOpen = computed(() => this.d().absences.filter((a) => !/^justifi/.test(this.status(a))).length);
@@ -168,7 +168,7 @@ export class AdminDashboardComponent implements OnInit {
     const byClass = new Map<string, number>();
     this.d().classes.forEach((c) => byClass.set(c.nom ?? c.libelle ?? `#${c.id}`, c.etudiants_count ?? c.etudiants?.length ?? 0));
     if (![...byClass.values()].some((v) => v > 0)) {
-      this.d().etudiants.forEach((e) => { const k = e.classe?.nom ?? (e.classe_id ? `Classe ${e.classe_id}` : 'Sans classe'); byClass.set(k, (byClass.get(k) ?? 0) + 1); });
+      this.d().etudiants.forEach((e) => { const k = e.classes?.[0]?.nom ?? 'Sans classe'; byClass.set(k, (byClass.get(k) ?? 0) + 1); });
     }
     return { labels: [...byClass.keys()], series: [{ label: 'Étudiants', data: [...byClass.values()] }] as Series[] };
   });

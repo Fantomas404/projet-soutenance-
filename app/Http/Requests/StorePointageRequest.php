@@ -16,7 +16,10 @@ class StorePointageRequest extends FormRequest
         return [
             'etudiant_id' => 'required|exists:etudiants,id',
             'seance_id'   => 'required|exists:seances,id',
-            'type'        => 'required|in:DEBUT_COURS,FIN_COURS',
+            // Par défaut : pointage de début de cours
+            'type'        => 'sometimes|in:DEBUT_COURS,FIN_COURS',
+            // present / absent / retard (saisie manuelle du professeur) ; valide par défaut
+            'statut'      => 'sometimes|in:present,absent,retard,valide',
         ];
     }
 }

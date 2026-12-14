@@ -6,15 +6,28 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreSeanceRequest;
 use App\Models\Seance;
 use App\Models\Absence;
+use App\Models\AnneeAcademique;
+use App\Models\EmploiDuTemps;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Carbon;
 
 class SeanceController extends Controller
 {
+    /**
+     * Retrouve l'emploi du temps d'une classe pour la semaine d'une date, ou le crée.
+     */
+    private function emploiDuTempsPour(int $classeId, Carbon $date): EmploiDuTemps
+    {
+        return EmploiDuTemps::firstOrCreate(
+            ['classe_id' => $classeId, 'semaine' => $date->isoWeek()],
+            ['annee_academique_id' => AnneeAcademique::where('statut', 'EN_COURS')->value('id')]
+        );
+    }
+
     public function index(): JsonResponse
     {
         try {
-            $seances = Seance::with(['cours', 'professeur', 'emploiDuTemps'])->get();
+            $seances = Seance::with(['cours', 'professeur.utilisateur', 'emploiDuTemps.classe'])->get();
             return response()->json($seances, 200);
         } catch (\Throwable $e) {
             return response()->json(['message' => 'Erreur serveur.', 'error' => $e->getMessage()], 500);
@@ -24,8 +37,21 @@ class SeanceController extends Controller
     public function store(StoreSeanceRequest $request): JsonResponse
     {
         try {
-            $seance = Seance::create($request->validated());
-            return response()->json($seance, 201);
+            $data = collect($request->validated())->except('classe_id')->all();
+
+            // Création depuis l'espace professeur : on retrouve (ou crée) l'emploi du temps
+            // de la classe pour la semaine de la séance.
+            if (empty($data['emploi_du_temps_id'])) {
+                $data['emploi_du_temps_id'] = $this->emploiDuTempsPour(
+                    (int) $request->classe_id,
+                    Carbon::parse($data['date'])
+                )->id;
+            }
+
+            $data['statut'] = 'planifiee';
+
+            $seance = Seance::create($data);
+            return response()->json($seance->load(['cours', 'emploiDuTemps.classe']), 201);
         } catch (\Throwable $e) {
             return response()->json(['message' => 'Erreur serveur.', 'error' => $e->getMessage()], 500);
         }
@@ -34,7 +60,7 @@ class SeanceController extends Controller
     public function show(int $id): JsonResponse
     {
         try {
-            $seance = Seance::with(['cours', 'professeur', 'emploiDuTemps', 'pointages'])->findOrFail($id);
+            $seance = Seance::with(['cours', 'professeur.utilisateur', 'emploiDuTemps', 'pointages.etudiant.utilisateur'])->findOrFail($id);
             return response()->json($seance, 200);
         } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
             return response()->json(['message' => 'Séance introuvable.'], 404);
@@ -47,7 +73,7 @@ class SeanceController extends Controller
     {
         try {
             $seance = Seance::findOrFail($id);
-            $seance->update($request->validated());
+            $seance->update(collect($request->validated())->except('classe_id')->all());
             return response()->json($seance, 200);
         } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
             return response()->json(['message' => 'Séance introuvable.'], 404);
@@ -107,10 +133,17 @@ class SeanceController extends Controller
                 return response()->json(['message' => 'La séance est déjà terminée.'], 409);
             }
 
-            $seance->update(['statut' => 'terminee']);
+            $seance->update([
+                'statut'    => 'terminee',
+                // Heure de fin enregistrée à la clôture si elle n'était pas prévue
+                'heure_fin' => $seance->heure_fin ?? Carbon::now()->format('H:i'),
+            ]);
 
-            // Récupérer les IDs des étudiants qui ont pointé
-            $etudiantsPointesIds = $seance->pointages->pluck('etudiant_id')->unique()->toArray();
+            // Récupérer les IDs des étudiants présents (un pointage « absent » saisi
+            // par le professeur ne compte pas comme une présence)
+            $etudiantsPointesIds = $seance->pointages
+                ->where('statut', '!=', 'absent')
+                ->pluck('etudiant_id')->unique()->toArray();
 
             // Récupérer tous les étudiants de la classe associée
             $classe    = $seance->emploiDuTemps->classe ?? null;

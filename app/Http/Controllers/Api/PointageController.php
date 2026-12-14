@@ -13,10 +13,14 @@ use Illuminate\Support\Carbon;
 
 class PointageController extends Controller
 {
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
         try {
-            $pointages = Pointage::with(['etudiant.utilisateur', 'seance.cours'])->orderByDesc('date_heure')->get();
+            $pointages = Pointage::with(['etudiant.utilisateur', 'seance.cours'])
+                ->when($request->filled('seance_id'), fn ($q) => $q->where('seance_id', $request->seance_id))
+                ->when($request->filled('etudiant_id'), fn ($q) => $q->where('etudiant_id', $request->etudiant_id))
+                ->orderByDesc('date_heure')
+                ->get();
             return response()->json($pointages, 200);
         } catch (\Throwable $e) {
             return response()->json(['message' => 'Erreur serveur.', 'error' => $e->getMessage()], 500);
@@ -38,13 +42,23 @@ class PointageController extends Controller
     public function store(StorePointageRequest $request): JsonResponse
     {
         try {
-            $data = array_merge($request->validated(), [
-                'date_heure' => $request->input('date_heure', Carbon::now()->toDateTimeString()),
-                'statut'     => 'valide',
-            ]);
+            $type = $request->input('type', 'DEBUT_COURS');
 
-            $pointage = Pointage::create($data);
-            return response()->json($pointage, 201);
+            // Un seul pointage par étudiant, séance et type : une nouvelle saisie
+            // (ex. le professeur corrige présent -> absent) remplace la précédente.
+            $pointage = Pointage::updateOrCreate(
+                [
+                    'etudiant_id' => $request->etudiant_id,
+                    'seance_id'   => $request->seance_id,
+                    'type'        => $type,
+                ],
+                [
+                    'date_heure' => $request->input('date_heure', Carbon::now()->toDateTimeString()),
+                    'statut'     => $request->input('statut', 'valide'),
+                ]
+            );
+
+            return response()->json($pointage->load(['etudiant.utilisateur', 'seance.cours']), $pointage->wasRecentlyCreated ? 201 : 200);
         } catch (\Throwable $e) {
             return response()->json(['message' => 'Erreur serveur.', 'error' => $e->getMessage()], 500);
         }

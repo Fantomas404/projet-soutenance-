@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
-import { dateOf, fmtDate, hhmm, label, todayISO, tone } from '../../core/utils';
+import { dateOf, fmtDate, hhmm, label, todayISO, tone, seanceClasseId } from '../../core/utils';
 import { ChartComponent, Series } from '../../shared/chart.component';
 import { IconComponent } from '../../shared/icon.component';
 import { EmptyComponent, StatComponent } from '../../shared/ui';
@@ -36,7 +36,7 @@ import { EmptyComponent, StatComponent } from '../../shared/ui';
               <div class="list-item">
                 <span class="stat-ico" style="width:42px;height:42px"><app-icon name="book" [size]="18" /></span>
                 <div style="flex:1;min-width:0">
-                  <div class="strong">{{ s.cours?.libelle ?? 'Séance #' + s.id }}</div>
+                  <div class="strong">{{ s.cours?.intitule ?? 'Séance #' + s.id }}</div>
                   <div class="muted small">{{ fmtD(s.date) }} - {{ hhmm(s.heure_debut) }} à {{ hhmm(s.heure_fin) || '...' }}{{ s.salle ? ' - ' + s.salle : '' }}</div>
                 </div>
                 <span class="badge" [class]="'badge ' + tone(s.statut)">{{ label(s.statut ?? 'planifiée') }}</span>
@@ -73,7 +73,7 @@ export class EtudiantDashboardComponent implements OnInit {
       s: this.api.listSafe('/seances'),
     }).subscribe(({ p, a, pay, s }) => {
       this.pointages.set(p); this.absences.set(a); this.paiements.set(pay);
-      this.seances.set(u?.classeId ? s.filter((x) => (x.classe_id ?? x.cours?.classe_id) === u.classeId) : s);
+      this.seances.set(u?.classeId ? s.filter((x) => seanceClasseId(x) === u.classeId) : s);
     });
   }
 

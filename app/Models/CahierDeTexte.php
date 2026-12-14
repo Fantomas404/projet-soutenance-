@@ -38,6 +38,14 @@ class CahierDeTexte extends Model
         return $this->hasMany(EntreeCahier::class);
     }
 
+    /**
+     * Alias utilisé par le contrôleur (show, indexEntrees).
+     */
+    public function entrees(): HasMany
+    {
+        return $this->hasMany(EntreeCahier::class);
+    }
+
     // -------------------------------------------------------------------------
     // Méthodes métier
     // -------------------------------------------------------------------------

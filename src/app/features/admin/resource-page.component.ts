@@ -108,8 +108,15 @@ const PAGE = 10;
                     </select>
                   }
                   @case ('textarea') { <textarea class="input" [id]="'f-' + f.key" [value]="model()[f.key] ?? ''" (input)="set(f.key, $any($event.target).value)"></textarea> }
-                  @default { <input class="input" [id]="'f-' + f.key" [type]="f.type ?? 'text'" [value]="model()[f.key] ?? ''" (input)="set(f.key, $any($event.target).value)" /> }
+                  @case ('tel') {
+                    <!-- Chiffres uniquement : toute lettre ou symbole est retiré pendant la saisie -->
+                    <input class="input" [id]="'f-' + f.key" type="tel" inputmode="numeric" pattern="[0-9]*" autocomplete="tel"
+                      [attr.maxlength]="f.maxLength ?? null" [attr.placeholder]="f.placeholder ?? null"
+                      [value]="model()[f.key] ?? ''" (keypress)="onlyDigits($event)" (input)="setDigits(f.key, $event)" />
+                  }
+                  @default { <input class="input" [id]="'f-' + f.key" [type]="f.type ?? 'text'" [attr.placeholder]="f.placeholder ?? null" [value]="model()[f.key] ?? ''" (input)="set(f.key, $any($event.target).value)" /> }
                 }
+                @if (f.hint) { <span class="muted small">{{ f.hint }}</span> }
               }
             </div>
           }
@@ -195,11 +202,32 @@ export class ResourcePageComponent implements OnInit {
   optionsFor(f: Field) { return f.options ?? this.options()[f.key] ?? []; }
   set(k: string, v: any) { this.model.update((m) => ({ ...m, [k]: v })); }
 
+  /** Bloque la frappe de tout caractère qui n'est pas un chiffre. */
+  onlyDigits(e: KeyboardEvent) {
+    if (e.key.length === 1 && !/[0-9]/.test(e.key)) e.preventDefault();
+  }
+  /** Nettoie aussi le texte collé : seuls les chiffres sont conservés. */
+  setDigits(k: string, e: Event) {
+    const input = e.target as HTMLInputElement;
+    const clean = input.value.replace(/\D/g, '');
+    if (input.value !== clean) input.value = clean;
+    this.set(k, clean);
+  }
+
+  /** Valeur initiale d'un champ en modification (adaptée au format des <input>). */
+  private initial(f: Field, row: any) {
+    let v = f.value ? f.value(row) : (row[f.key] ?? row.utilisateur?.[f.key] ?? row.user?.[f.key]);
+    if (v == null) return f.type === 'checkbox' ? false : '';
+    if (f.type === 'date') v = String(v).slice(0, 10);
+    if (f.type === 'time') v = String(v).slice(0, 5);
+    return v;
+  }
+
   openForm(row?: any) {
     this.editing.set(row ?? null);
     this.formError.set('');
     const m: Record<string, any> = {};
-    for (const f of this.cfg.fields) m[f.key] = row ? (row[f.key] ?? row.user?.[f.key] ?? '') : f.type === 'checkbox' ? false : '';
+    for (const f of this.cfg.fields) m[f.key] = row ? this.initial(f, row) : f.type === 'checkbox' ? false : '';
     this.model.set(m);
     this.formOpen.set(true);
   }
@@ -207,6 +235,12 @@ export class ResourcePageComponent implements OnInit {
   save() {
     const missing = this.visibleFields().filter((f) => f.required && (this.model()[f.key] === '' || this.model()[f.key] == null));
     if (missing.length) { this.formError.set(`Champ obligatoire : ${missing[0].label}.`); return; }
+    for (const f of this.visibleFields()) {
+      const v = String(this.model()[f.key] ?? '');
+      if (!v) continue;
+      if (f.type === 'tel' && !/^[0-9]+$/.test(v)) { this.formError.set(`${f.label} : seuls les chiffres sont autorisés.`); return; }
+      if (f.minLength && v.length < f.minLength) { this.formError.set(`${f.label} : ${f.minLength} caractères minimum.`); return; }
+    }
     const body: Record<string, any> = {};
     for (const f of this.visibleFields()) {
       let v = this.model()[f.key];
@@ -237,7 +271,9 @@ export class ResourcePageComponent implements OnInit {
   }
   exec(a: RowAction, r: any) {
     this.pending.set(null);
-    this.api.post(a.post(r), a.body?.(r) ?? {}).subscribe({
+    const body = a.body?.(r) ?? {};
+    const req = a.method === 'put' ? this.api.put(a.post(r), body) : this.api.post(a.post(r), body);
+    req.subscribe({
       next: () => { this.toast.success(a.success); this.load(); },
       error: (e) => this.toast.error(errorMessage(e)),
     });

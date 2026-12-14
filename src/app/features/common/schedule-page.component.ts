@@ -1,7 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
-import { DAYS, fullName, hhmm, isoDay } from '../../core/utils';
+import { DAYS, fullName, hhmm, isoDay, seanceClasseId } from '../../core/utils';
 import { IconComponent } from '../../shared/icon.component';
 import { EmptyComponent, SkeletonComponent } from '../../shared/ui';
 
@@ -29,7 +29,7 @@ import { EmptyComponent, SkeletonComponent } from '../../shared/ui';
               <div class="day-head">{{ d.name }}<span class="muted small"> {{ d.short }}</span></div>
               @for (s of d.items; track s.id) {
                 <div class="slot" [class.live]="live(s)">
-                  <div class="t">{{ s.cours?.libelle ?? s.libelle ?? 'Séance' }}</div>
+                  <div class="t">{{ s.cours?.intitule ?? s.libelle ?? 'Séance' }}</div>
                   <div class="m">{{ hhmm(s.heure_debut) }} - {{ hhmm(s.heure_fin) || '...' }}</div>
                   <div class="m">{{ s.classe?.nom ?? s.cours?.classe?.nom ?? '' }} {{ s.salle ? '- ' + s.salle : '' }}</div>
                   @if (showProf() && s.professeur) { <div class="m">{{ name(s.professeur) }}</div> }
@@ -60,7 +60,7 @@ export class SchedulePageComponent implements OnInit {
       const u = this.auth.user();
       let list = l;
       if (u?.role === 'professeur' && u.profileId) list = l.filter((s) => (s.professeur_id ?? s.professeur?.id) === u.profileId);
-      if (u?.role === 'etudiant' && u.classeId) list = l.filter((s) => (s.classe_id ?? s.cours?.classe_id) === u.classeId);
+      if (u?.role === 'etudiant' && u.classeId) list = l.filter((s) => seanceClasseId(s) === u.classeId);
       this.seances.set(list);
       this.loading.set(false);
     });

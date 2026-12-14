@@ -17,7 +17,7 @@ import { EmptyComponent, SkeletonComponent } from '../../shared/ui';
       @if (cahiers().length) {
         <div class="field" style="min-width:260px">
           <select class="input" aria-label="Cahier" (change)="open($any($event.target).value)">
-            @for (c of cahiers(); track c.id) { <option [value]="c.id" [selected]="current()?.id === c.id">{{ c.cours?.libelle ?? 'Cahier #' + c.id }} {{ c.classe?.nom ? '- ' + c.classe.nom : '' }}</option> }
+            @for (c of cahiers(); track c.id) { <option [value]="c.id" [selected]="current()?.id === c.id">{{ c.cours?.intitule ?? 'Cahier #' + c.id }} {{ c.classe?.nom ? '- ' + c.classe.nom : '' }}</option> }
           </select>
         </div>
         <button class="btn primary" type="button" (click)="entryOpen.set(true)"><app-icon name="plus" [size]="18" />Nouvelle entrée</button>
@@ -37,9 +37,8 @@ import { EmptyComponent, SkeletonComponent } from '../../shared/ui';
             <div class="list-item" style="align-items:flex-start">
               <span class="stat-ico" style="width:42px;height:42px"><app-icon name="file" [size]="18" /></span>
               <div style="flex:1;min-width:0">
-                <div class="strong">{{ e.titre ?? e.chapitre ?? 'Séance' }}</div>
-                <div class="muted" style="white-space:pre-line">{{ e.contenu ?? e.description }}</div>
-                <div class="muted small" style="margin-top:2px">{{ fmtD(e.date ?? e.created_at) }}{{ e.duree ? ' - ' + e.duree + ' h' : '' }}</div>
+                <div class="strong">{{ fmtD(e.date ?? e.created_at) }} - {{ hm(e.heure_debut) }} à {{ hm(e.heure_fin) }}</div>
+                <div class="muted" style="white-space:pre-line">{{ e.contenu }}</div>
               </div>
             </div>
           }
@@ -51,8 +50,8 @@ import { EmptyComponent, SkeletonComponent } from '../../shared/ui';
       <app-modal title="Nouvelle entrée" (closed)="entryOpen.set(false)">
         <div class="form-grid">
           <div class="field"><label for="d">Date</label><input id="d" class="input" type="date" [value]="form().date" (input)="patch('date', $any($event.target).value)" /></div>
-          <div class="field"><label for="du">Durée (heures)</label><input id="du" class="input" type="number" step="0.5" [value]="form().duree" (input)="patch('duree', $any($event.target).value)" /></div>
-          <div class="field full"><label for="ti">Titre ou chapitre</label><input id="ti" class="input" [value]="form().titre" (input)="patch('titre', $any($event.target).value)" /></div>
+          <div class="field"><label for="hd">Heure de début</label><input id="hd" class="input" type="time" [value]="form().heure_debut" (input)="patch('heure_debut', $any($event.target).value)" /></div>
+          <div class="field"><label for="hf">Heure de fin</label><input id="hf" class="input" type="time" [value]="form().heure_fin" (input)="patch('heure_fin', $any($event.target).value)" /></div>
           <div class="field full"><label for="ct">Contenu abordé</label><textarea id="ct" class="input" [value]="form().contenu" (input)="patch('contenu', $any($event.target).value)"></textarea></div>
         </div>
         @if (formError()) { <p class="err" role="alert" style="margin-top:14px">{{ formError() }}</p> }
@@ -77,8 +76,10 @@ export class ProfCahierComponent implements OnInit {
   entryOpen = signal(false);
   saving = signal(false);
   formError = signal('');
-  form = signal({ date: todayISO(), duree: '', titre: '', contenu: '' });
-  canSave = computed(() => !!this.form().titre.trim() && !!this.form().contenu.trim());
+  private emptyForm = () => ({ date: todayISO(), heure_debut: '', heure_fin: '', contenu: '' });
+  form = signal(this.emptyForm());
+  canSave = computed(() => !!this.form().date && !!this.form().heure_debut && !!this.form().heure_fin && !!this.form().contenu.trim());
+  hm = (v: any) => String(v ?? '').slice(0, 5);
 
   ngOnInit() {
     const id = this.auth.user()?.profileId;
@@ -97,11 +98,12 @@ export class ProfCahierComponent implements OnInit {
   patch(k: string, v: string) { this.form.update((f) => ({ ...f, [k]: v })); }
 
   save() {
-    if (!this.canSave()) { this.formError.set('Le titre et le contenu sont obligatoires.'); return; }
+    if (!this.canSave()) { this.formError.set('La date, les heures de début et de fin et le contenu sont obligatoires.'); return; }
     const f = this.form();
+    if (f.heure_fin <= f.heure_debut) { this.formError.set("L'heure de fin doit être après l'heure de début."); return; }
     this.saving.set(true);
-    this.api.post(`/cahiers-de-texte/${this.current().id}/entrees`, { ...f, duree: f.duree ? Number(f.duree) : undefined }).subscribe({
-      next: () => { this.saving.set(false); this.entryOpen.set(false); this.toast.success('Entrée ajoutée'); this.form.set({ date: todayISO(), duree: '', titre: '', contenu: '' }); this.open(String(this.current().id)); },
+    this.api.post(`/cahiers-de-texte/${this.current().id}/entrees`, f).subscribe({
+      next: () => { this.saving.set(false); this.entryOpen.set(false); this.toast.success('Entrée ajoutée'); this.form.set(this.emptyForm()); this.open(String(this.current().id)); },
       error: (e) => { this.saving.set(false); this.formError.set(errorMessage(e)); },
     });
   }

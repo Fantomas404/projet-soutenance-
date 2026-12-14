@@ -40,7 +40,7 @@ import { EmptyComponent, StatComponent } from '../../shared/ui';
               <div class="list-item">
                 <span class="stat-ico" style="width:40px;height:40px"><app-icon name="clock" [size]="18" /></span>
                 <div style="flex:1;min-width:0">
-                  <div class="strong">{{ s.cours?.libelle ?? 'Séance #' + s.id }}</div>
+                  <div class="strong">{{ s.cours?.intitule ?? 'Séance #' + s.id }}</div>
                   <div class="muted small">{{ hhmm(s.heure_debut) }} - {{ hhmm(s.heure_fin) || '...' }} - {{ s.classe?.nom ?? s.cours?.classe?.nom ?? '' }}</div>
                 </div>
                 <span class="badge" [class]="'badge ' + tone(s.statut)">{{ label(s.statut ?? 'planifiée') }}</span>

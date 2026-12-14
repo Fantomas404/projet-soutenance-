@@ -40,6 +40,37 @@ class Etudiant extends Model
     ];
 
     // -------------------------------------------------------------------------
+    // Matricule automatique
+    // -------------------------------------------------------------------------
+
+    protected static function booted(): void
+    {
+        static::creating(function (Etudiant $etudiant) {
+            if (empty($etudiant->matricule)) {
+                $etudiant->matricule = static::genererMatricule();
+            }
+        });
+    }
+
+    /**
+     * Génère le prochain matricule au format ISI{année}{numéro sur 4 chiffres},
+     * par exemple ISI20260001.
+     */
+    public static function genererMatricule(): string
+    {
+        $prefixe = 'ISI' . date('Y');
+
+        $dernier = static::where('matricule', 'like', $prefixe . '%')
+            ->lockForUpdate()
+            ->orderByDesc('matricule')
+            ->value('matricule');
+
+        $numero = $dernier ? ((int) substr($dernier, strlen($prefixe))) + 1 : 1;
+
+        return $prefixe . str_pad((string) $numero, 4, '0', STR_PAD_LEFT);
+    }
+
+    // -------------------------------------------------------------------------
     // Relations
     // -------------------------------------------------------------------------
 

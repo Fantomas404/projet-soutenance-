@@ -12,6 +12,28 @@ use Illuminate\Support\Facades\Hash;
 class AuthController extends Controller
 {
     /**
+     * Données de l'utilisateur renvoyées au front, avec l'identifiant de son profil
+     * (étudiant ou professeur) et la classe de l'étudiant.
+     */
+    private function payload(Utilisateur $user): array
+    {
+        $user->loadMissing(['etudiant.classes', 'professeur']);
+
+        return [
+            'id'            => $user->id,
+            'nom'           => $user->nom,
+            'prenom'        => $user->prenom,
+            'email'         => $user->email,
+            'type'          => $user->type,
+            'telephone'     => $user->telephone,
+            'etudiant_id'   => $user->etudiant?->id,
+            'professeur_id' => $user->professeur?->id,
+            'classe_id'     => $user->etudiant?->classes->first()?->id,
+            'matricule'     => $user->etudiant?->matricule,
+        ];
+    }
+
+    /**
      * Authentifier un utilisateur et retourner un token Sanctum.
      */
     public function login(LoginRequest $request): JsonResponse
@@ -30,14 +52,7 @@ class AuthController extends Controller
             return response()->json([
                 'message' => 'Connexion réussie.',
                 'token'   => $token,
-                'user'    => [
-                    'id'        => $user->id,
-                    'nom'       => $user->nom,
-                    'prenom'    => $user->prenom,
-                    'email'     => $user->email,
-                    'type'      => $user->type,
-                    'telephone' => $user->telephone,
-                ],
+                'user'    => $this->payload($user),
             ], 200);
         } catch (\Throwable $e) {
             return response()->json(['message' => 'Erreur serveur.', 'error' => $e->getMessage()], 500);
@@ -66,14 +81,7 @@ class AuthController extends Controller
         try {
             $user = $request->user();
 
-            return response()->json([
-                'id'        => $user->id,
-                'nom'       => $user->nom,
-                'prenom'    => $user->prenom,
-                'email'     => $user->email,
-                'type'      => $user->type,
-                'telephone' => $user->telephone,
-            ], 200);
+            return response()->json($this->payload($user), 200);
         } catch (\Throwable $e) {
             return response()->json(['message' => 'Erreur serveur.', 'error' => $e->getMessage()], 500);
         }

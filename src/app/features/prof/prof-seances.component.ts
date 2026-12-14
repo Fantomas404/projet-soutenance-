@@ -35,7 +35,7 @@ type Tab = 'today' | 'upcoming' | 'done';
           <div class="list-item">
             <span class="stat-ico" [class.ok]="running(s)" style="width:44px;height:44px"><app-icon name="clock" [size]="20" /></span>
             <div style="flex:1;min-width:0">
-              <div class="strong">{{ s.cours?.libelle ?? s.libelle ?? 'Séance #' + s.id }}</div>
+              <div class="strong">{{ s.cours?.intitule ?? s.libelle ?? 'Séance #' + s.id }}</div>
               <div class="muted small">{{ s.classe?.nom ?? s.cours?.classe?.nom ?? '' }} - {{ fmtD(s.date) }} - {{ hhmm(s.heure_debut) }} à {{ hhmm(s.heure_fin) || '...' }}</div>
             </div>
             <span class="badge" [class]="'badge ' + tone(s.statut)">{{ label(s.statut ?? 'planifiée') }}</span>
@@ -57,14 +57,14 @@ type Tab = 'today' | 'upcoming' | 'done';
             <label for="cl">Classe</label>
             <select id="cl" class="input" (change)="classeId.set($any($event.target).value)">
               <option value="">Choisir...</option>
-              @for (c of classes(); track c.id) { <option [value]="c.id">{{ c.nom ?? c.libelle }}</option> }
+              @for (c of classes(); track c.id) { <option [value]="c.id">{{ c.nom }}</option> }
             </select>
           </div>
           <div class="field">
             <label for="co">Cours</label>
             <select id="co" class="input" (change)="coursId.set($any($event.target).value)">
               <option value="">Choisir...</option>
-              @for (c of coursFiltered(); track c.id) { <option [value]="c.id">{{ c.libelle ?? c.nom }}</option> }
+              @for (c of coursFiltered(); track c.id) { <option [value]="c.id">{{ c.intitule ?? c.nom }}</option> }
             </select>
           </div>
           <div class="field"><label for="hd">Heure de début</label><input id="hd" class="input" type="time" [value]="heure()" (input)="heure.set($any($event.target).value)" /></div>
@@ -82,7 +82,7 @@ type Tab = 'today' | 'upcoming' | 'done';
         <div style="text-align:center">
           <div class="scan" [class.ok]="scanDone()"><app-icon [name]="scanDone() ? 'check' : 'fingerprint'" [size]="64" /></div>
           <p class="strong">{{ scanDone() ? 'Empreinte reconnue' : 'Posez votre doigt sur le lecteur' }}</p>
-          <p class="muted small" style="margin-top:4px">{{ scanDone() ? 'Le cours est terminé et l\\'heure de fin est enregistrée.' : 'La fin de « ' + (s.cours?.libelle ?? 'séance') + ' » sera enregistrée à la lecture.' }}</p>
+          <p class="muted small" style="margin-top:4px">{{ scanDone() ? 'Le cours est terminé et l\\'heure de fin est enregistrée.' : 'La fin de « ' + (s.cours?.intitule ?? 'séance') + ' » sera enregistrée à la lecture.' }}</p>
         </div>
         <ng-container foot>
           @if (scanDone()) {
@@ -116,8 +116,8 @@ export class ProfSeancesComponent implements OnInit {
   coursId = signal('');
   heure = signal(nowHHMM());
 
-  running = (s: any) => /cours/i.test(s.statut ?? '') && !s.heure_fin;
-  finished = (s: any) => /termin/i.test(s.statut ?? '') || !!s.heure_fin;
+  running = (s: any) => s.statut === 'en_cours';
+  finished = (s: any) => s.statut === 'terminee';
 
   lists = computed(() => {
     const t = todayISO();
@@ -129,7 +129,7 @@ export class ProfSeancesComponent implements OnInit {
     };
   });
   current = computed(() => this.lists()[this.tab()]);
-  coursFiltered = computed(() => this.cours().filter((c) => !this.classeId() || String(c.classe_id) === this.classeId()));
+  coursFiltered = computed(() => this.cours().filter((c) => !this.classeId() || !c.classes?.length || c.classes.some((k: any) => String(k.id) === this.classeId())));
 
   ngOnInit() { this.load(); }
 
@@ -143,9 +143,8 @@ export class ProfSeancesComponent implements OnInit {
 
   openStart() {
     this.startOpen.set(true); this.formError.set(''); this.heure.set(nowHHMM());
-    const id = this.auth.user()?.profileId;
     this.api.listSafe('/classes').subscribe((l) => this.classes.set(l));
-    this.api.listSafe('/cours').subscribe((l) => this.cours.set(id ? l.filter((c) => !c.professeur_id || c.professeur_id === id) : l));
+    this.api.listSafe('/cours').subscribe((l) => this.cours.set(l));
   }
 
   create() {
@@ -170,15 +169,14 @@ export class ProfSeancesComponent implements OnInit {
     });
   }
 
-  /** Lecture de l'empreinte puis validation de la fin de séance. */
+  /**
+   * Validation de la fin de séance par le professeur.
+   * L'API n'a pas de pointage biométrique pour les professeurs (/pointages/biometrique
+   * identifie un étudiant par son empreinte) : on clôture directement la séance,
+   * ce qui enregistre l'heure de fin et crée les absences des étudiants non pointés.
+   */
   finish(s: any) {
     this.busy.set(true);
-    this.api.post('/pointages/biometrique', { professeur_id: this.auth.user()?.profileId, seance_id: s.id, type: 'fin' }).subscribe({
-      next: () => this.terminate(s),
-      error: (e) => { this.busy.set(false); this.toast.error(errorMessage(e)); },
-    });
-  }
-  private terminate(s: any) {
     this.api.post(`/seances/${s.id}/terminer`).subscribe({
       next: () => { this.busy.set(false); this.scanDone.set(true); this.load(); },
       error: (e) => { this.busy.set(false); this.toast.error(errorMessage(e)); },
